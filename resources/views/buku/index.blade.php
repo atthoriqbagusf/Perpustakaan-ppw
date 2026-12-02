@@ -82,7 +82,7 @@
                 @foreach($data_buku as $buku)
                 <tr>
                     <td>{{ $data_buku->firstItem() + $loop->index }}</td>
-                    <td>{{ $buku->judul }}</td>
+                    <td><a href="{{ route('galeri.buku', $buku->buku_seo) }}" class="text-decoration-none">{{ $buku->judul }}</a></td>
                     <td>{{ $buku->penulis }}</td>
                     <td>{{ number_format($buku->harga, 0, ',', '.') }}</td>
                     <td>{{ $buku->tgl_terbit->format('d-m-Y') }}</td>

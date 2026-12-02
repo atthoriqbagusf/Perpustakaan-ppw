@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use App\Jobs\KirimEmailSelamatDatang;
+use App\Notifications\UserBaruNotification;
+use Illuminate\Support\Facades\Notification;
 
 class UserController extends Controller
 {
@@ -38,7 +41,12 @@ class UserController extends Controller
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
-        User::create($validated);
+        $user = User::create($validated);
+
+        KirimEmailSelamatDatang::dispatch($user);
+
+        $admins = User::where('level', 'admin')->get();
+        Notification::send($admins, new UserBaruNotification($user));
 
         return redirect('/users')->with('pesan', 'User berhasil ditambahkan');
     }

@@ -1,33 +1,64 @@
 @extends('layouts.master')
 
+@section('title', 'Dashboard')
+
 @section('content')
 
-@auth
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body p-4">
-        <h1 class="h3 mb-3">Dashboard</h1>
-
-        <div class="alert alert-success">
-            Selamat datang, {{ auth()->user()->name }}! Kamu berhasil login.
+{{-- Profil + Notifikasi --}}
+<div class="row mb-4">
+    <div class="col-md-5 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4 text-center">
+                @if ($user->avatar)
+                    <img src="{{ $user->avatar }}" alt="avatar"
+                         width="80" height="80"
+                         class="rounded-circle mb-3 object-fit-cover">
+                @endif
+                <h1 class="h4 mb-1">{{ $user->name }}</h1>
+                <div class="text-muted">{{ $user->email }}</div>
+                <span class="badge text-bg-primary mt-2">{{ $user->role }}</span>
+            </div>
         </div>
+    </div>
 
-        <h2 class="h5 mt-4">Informasi Pengguna</h2>
-        <table class="table table-bordered mt-3 mb-0">
-            <tbody>
-                <tr>
-                    <th style="width: 150px;">Nama</th>
-                    <td>{{ auth()->user()->name }}</td>
-                </tr>
-                <tr>
-                    <th>Email</th>
-                    <td>{{ auth()->user()->email }}</td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="col-md-7 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Notifikasi</h2>
+
+                    @if ($user->unreadNotifications->count())
+                        <form method="POST" action="{{ route('notifikasi.baca') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                Tandai semua dibaca
+                            </button>
+                        </form>
+                    @endif
+                </div>
+
+                <ul class="list-group list-group-flush">
+                    @forelse ($notifikasi as $n)
+                        <li class="list-group-item d-flex justify-content-between align-items-start px-0">
+                            <span class="{{ $n->read_at ? '' : 'fw-semibold' }}">
+                                {{ $n->data['pesan'] }}
+                            </span>
+                            <small class="text-muted ms-3 text-nowrap">
+                                {{ $n->created_at->diffForHumans() }}
+                            </small>
+                        </li>
+                    @empty
+                        <li class="list-group-item text-muted px-0">
+                            Belum ada notifikasi.
+                        </li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
-@endauth
 
+{{-- Statistik buku --}}
 <div class="row mb-4">
     <div class="col-md-3 mb-3">
         <div class="card text-center p-3">
@@ -55,14 +86,12 @@
     </div>
 </div>
 
+{{-- Data buku --}}
 <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Data Buku</h2>
-
-            @auth
-                <a href="{{ route('buku.create') }}" class="btn btn-primary">Tambah Buku</a>
-            @endauth
+            <a href="{{ route('buku.create') }}" class="btn btn-primary">Tambah Buku</a>
         </div>
 
         <form method="GET" action="{{ url()->current() }}" class="row g-2 mb-3">
@@ -90,60 +119,63 @@
             </div>
         @endif
 
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Gambar</th>
-                    <th>Judul</th>
-                    <th>Penulis</th>
-                    <th>Harga</th>
-                    <th>Tanggal Terbit</th>
-                    @auth
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Gambar</th>
+                        <th>Judul</th>
+                        <th>Penulis</th>
+                        <th>Harga</th>
+                        <th>Tanggal Terbit</th>
                         <th>Aksi</th>
-                    @endauth
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($data_buku as $buku)
-                <tr>
-                    <td>{{ $data_buku->firstItem() + $loop->index }}</td>
-                    <td>
-                        @if($buku->images->isNotEmpty())
-                            <div class="d-flex align-items-center gap-1">
-                                <a href="{{ asset('storage/' . $buku->images->first()->image_path) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $buku->images->first()->thumbnail_path) }}"
-                                        width="50" height="50" class="rounded object-fit-cover"
-                                        alt="{{ $buku->judul }}">
-                                </a>
-                                @if($buku->images->count() > 1)
-                                    <span class="badge text-bg-secondary">+{{ $buku->images->count() - 1 }}</span>
-                                @endif
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($data_buku as $buku)
+                    <tr>
+                        <td>{{ $data_buku->firstItem() + $loop->index }}</td>
+                        <td>
+                            @if($buku->images->isNotEmpty())
+                                <div class="d-flex align-items-center gap-1">
+                                    <a href="{{ asset('storage/' . $buku->images->first()->image_path) }}" target="_blank">
+                                        <img src="{{ asset('storage/' . $buku->images->first()->thumbnail_path) }}"
+                                             width="50" height="50" class="rounded object-fit-cover"
+                                             alt="{{ $buku->judul }}">
+                                    </a>
+                                    @if($buku->images->count() > 1)
+                                        <span class="badge text-bg-secondary">+{{ $buku->images->count() - 1 }}</span>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="text-muted small">-</span>
+                            @endif
+                        </td>
+                        <td>
+                            <a href="{{ route('galeri.buku', $buku->buku_seo) }}" class="text-decoration-none">
+                                {{ $buku->judul }}
+                            </a>
+                        </td>
+                        <td>{{ $buku->penulis }}</td>
+                        <td>{{ number_format($buku->harga, 0, ',', '.') }}</td>
+                        <td>{{ $buku->tgl_terbit->format('d-m-Y') }}</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{{ route('buku.edit', $buku->id) }}" class="btn btn-warning btn-sm">Edit</a>
+                                <form action="{{ route('buku.destroy', $buku->id) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button onclick="return confirm('Yakin mau dihapus?')" type="submit"
+                                            class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
                             </div>
-                        @else
-                            <span class="text-muted small">-</span>
-                        @endif
-                    </td>
-                    <td>{{ $buku->judul }}</td>
-                    <td>{{ $buku->penulis }}</td>
-                    <td>{{ number_format($buku->harga, 0, ',', '.') }}</td>
-                    <td>{{ $buku->tgl_terbit->format('d-m-Y') }}</td>
-                    @auth
-                    <td>
-                        <div class="d-flex gap-2">
-                            <a href="{{ route('buku.edit', $buku->id) }}" class="btn btn-warning btn-sm">Edit</a>
-                            <form action="{{ route('buku.destroy', $buku->id) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button onclick="return confirm('Yakin mau dihapus?')" type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                            </form>
-                        </div>
-                    </td>
-                    @endauth
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
 
         {{ $data_buku->links('pagination::simple-bootstrap-5') }}
 
